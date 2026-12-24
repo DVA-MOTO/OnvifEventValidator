@@ -18,4 +18,4 @@ A zero-trust, portable Windows WPF application for field technicians, security i
 | EPC-02 | WCF Communication, Renewal & Security Layer | COMPLETED |
 | EPC-03 | UI Development, Zero-Trust Empirical Conformance & Clock Sync | COMPLETED |
 | EPC-04 | Unit Testing & Single-File Portable Packaging | COMPLETED |
-| EPC-05 | Release Packaging, Interactive GitHub Pages Portal, Repo Hygiene & Launch | IN PROGRESS |
+| EPC-05 | Release Packaging, Interactive GitHub Pages Portal, Repo Hygiene & Launch | COMPLETED |
