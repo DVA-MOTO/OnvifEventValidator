@@ -1,0 +1,70 @@
+---
+id: architecture
+title: Layered Solution Architecture
+sidebar_position: 1
+---
+
+import ZoomableDiagram from '@site/src/components/ZoomableDiagram';
+
+# Layered Solution Architecture
+
+The solution (`OnvifEventValidator.slnx`) follows strict **SOLID / Object-Oriented** boundaries with zero UI dependencies in the core protocol assembly.
+
+<ZoomableDiagram title=".NET 8 Solution & Dependency Graph">
+
+~~~mermaid
+flowchart TB
+    subgraph UI["OnvifEventValidator.UI (net8.0-windows WPF)"]
+        App["App.xaml.cs (Generic Host & ThreadPool Teardown)"]
+        DI["Hosting/ServiceCollectionExtensions.cs"]
+        Win["MainWindow.xaml (3-Tab Diagnostic View)"]
+        VM["ViewModels/MainViewModel.cs (CommunityToolkit.Mvvm)"]
+    end
+
+    subgraph Core["OnvifEventValidator.Core (net8.0 Class Library)"]
+        Ifaces["Interfaces/* (IOnvifEventService, IXmlEventParser, ...)"]
+        SvcDisc["Services/OnvifDiscoveryService.cs"]
+        SvcEvt["Services/OnvifEventService.cs"]
+        SvcCap["Services/DeviceCapabilitiesService.cs"]
+        SvcMed["Services/MediaStreamService.cs"]
+        Helper["Services/OnvifSoapClientHelper.cs (SocketsHttpHandler)"]
+        Parser["Services/XmlEventParser.cs"]
+        Sec["Security/* (AppCredentials, PasswordDigestCalculator, SecureXmlReaderFactory)"]
+        Wcf["Contracts/* (IEventsService, IPullPointSubscription)"]
+    end
+
+    subgraph Tests["OnvifEventValidator.Tests (net8.0 xUnit)"]
+        T1["Security/PasswordDigestCalculatorTests.cs"]
+        T2["Security/XxeProtectionTests.cs"]
+        T3["Services/XmlEventParserTests.cs"]
+        T4["Services/ZeroTrustConformanceTests.cs"]
+    end
+
+    App --> DI
+    DI --> VM
+    Win --> VM
+    VM --> Ifaces
+    SvcEvt --> Wcf
+    SvcEvt --> Parser
+    SvcEvt --> Sec
+    SvcEvt --> Helper
+    SvcCap --> Helper
+    SvcMed --> Helper
+    Tests --> Core
+~~~
+
+</ZoomableDiagram>
+
+## Repository Directory Map
+
+* **`OnvifEventValidator.Core/`** — Platform-neutral `.NET 8` library containing:
+  * `Contracts/`: WCF raw `Message` contracts (`IEventsService.cs`, `IPullPointSubscription.cs`) resilient to vendor-specific WS-Addressing header variations.
+  * `Interfaces/`: Explicit service and credential abstractions (`IOnvifEventService`, `IDeviceCapabilitiesService`, `IMediaStreamService`, `IOnvifDiscoveryService`, `IXmlEventParser`, `IPasswordDigestCalculator`, `IAppCredentials`).
+  * `Models/`: Immutable telemetry records and observable conformance state (`OnvifEvent`, `OnvifProfileFeature`, `DiscoveredDevice`, `VideoStreamInfo`, `DateTimeUtc`).
+  * `Security/`: Unmanaged `SecureString` credentials (`AppCredentials`), clock-skew-compensated OASIS SHA-1 digest calculator, WCF `IClientMessageInspector`, and XXE-hardened `SecureXmlReaderFactory`.
+  * `Services/`: Discovery, PullPoint + OASIS `Renew` loop, `GetCapabilities`/`SetSystemDateAndTime`, `GetProfiles`/`GetStreamUri`, and multi-item notification parsing.
+* **`OnvifEventValidator.UI/`** — Windows WPF presentation layer (`net8.0-windows`):
+  * `Hosting/ServiceCollectionExtensions.cs`: Wires singleton core services and transient ViewModels into `Microsoft.Extensions.Hosting`.
+  * `ViewModels/MainViewModel.cs`: Orchestrates cloned credential lifetimes, session `CancellationTokenSource` cancellation, and live empirical matrix promotion.
+  * `Properties/PublishProfiles/PortableSingleFile.pubxml`: Self-contained `win-x64` single-file build configuration.
+* **`OnvifEventValidator.Tests/`** — xUnit automated test suite covering OASIS digest determinism, XXE/Billion-Laughs rejection, multi-item parsing, historical `Initialized` timestamp handling, and 4-state conformance transitions.

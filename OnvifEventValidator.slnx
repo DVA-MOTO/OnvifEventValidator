@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/docs/">
+    <File Path="OnvifEventValidator/docs/EPIC_TRACKER.md" />
+    <File Path="OnvifEventValidator/docs/HIGH_LEVEL_TRACKER.md" />
+  </Folder>
+  <Folder Name="/Solution Items/" />
+  <Project Path="OnvifEventValidator.Core/OnvifEventValidator.Core.csproj" />
+  <Project Path="OnvifEventValidator.Tests/OnvifEventValidator.Tests.csproj" Id="675197c7-17d0-4182-84f1-c187d6d4276d" />
+  <Project Path="OnvifEventValidator.UI/OnvifEventValidator.UI.csproj" />
+</Solution>

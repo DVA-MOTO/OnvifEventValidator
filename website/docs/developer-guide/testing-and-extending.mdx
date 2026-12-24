@@ -1,0 +1,41 @@
+---
+id: testing-and-extending
+title: Building, Testing & Extending
+sidebar_position: 3
+---
+
+# Building, Testing & Extending
+
+## Local Build & Test Commands
+
+Run all commands from the repository root (`OnvifEventValidator/`):
+
+~~~powershell
+# 1. Restore and run the 10-test xUnit security & conformance suite
+dotnet test OnvifEventValidator.Tests\OnvifEventValidator.Tests.csproj -c Release
+
+# 2. Launch the WPF desktop application in Debug mode
+dotnet run --project OnvifEventValidator.UI\OnvifEventValidator.UI.csproj
+
+# 3. Publish the standalone win-x64 single-file executable
+dotnet publish OnvifEventValidator.UI\OnvifEventValidator.UI.csproj -p:PublishProfile=PortableSingleFile
+~~~
+
+The compiled portable binary outputs to:
+`OnvifEventValidator.UI\bin\Release\net8.0-windows\publish\win-x64\OnvifEventValidator.exe`
+
+## Building the Documentation Portal Locally
+
+~~~powershell
+cd website
+npm install
+npm run build
+npm run serve
+~~~
+
+## Extending Avigilon Unity Native Topic Mappings
+
+To add new native topic rules or Profile M analytics checks:
+1. **Add Native Prefix:** Update `NativeUnityTopicPrefixes` in `OnvifEventValidator.Core/Services/XmlEventParser.cs` (for example, adding `"RuleEngine/ObjectDetector/"` or `"AudioAnalytics/"`).
+2. **Map Matrix Feature Key:** Add or map a `FeatureKey` in `DeviceCapabilitiesService.EvaluateFeatures()` and bind its live `Changed` promotion rule inside `MainViewModel.EvaluateLiveEventAgainstMatrix()`.
+3. **Add Regression Test:** Add a realistic SOAP `<wsnt:NotificationMessage>` fixture in `OnvifEventValidator.Tests/Services/XmlEventParserTests.cs` verifying both `Changed` active promotion and `Initialized` baseline handling.

@@ -1,0 +1,47 @@
+---
+id: operational-workflows
+title: Operational Validation Workflows
+sidebar_position: 2
+---
+
+import ZoomableDiagram from '@site/src/components/ZoomableDiagram';
+
+# Operational Validation Workflows
+
+When validating third-party or legacy cameras prior to onboarding them into **Avigilon Unity Video**, walk through the three workspace tabs in sequence.
+
+## Understanding the 4-State Conformance Matrix
+
+<ZoomableDiagram title="Zero-Trust Capability State Machine">
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> Unsupported: "Topic / XAddr Absent in WSDL"
+    [*] --> PendingTrigger: "Topic Advertised + Clock Synced"
+    [*] --> Failed: "Camera Clock Drift > 5 Min"
+    PendingTrigger --> PendingTrigger: "PropertyOperation = Initialized (Baseline Snapshot)"
+    PendingTrigger --> Verified: "PropertyOperation = Changed + Active Value (true / 1)"
+    PendingTrigger --> Failed: "Empty Data Payload or Clock Drift Detected"
+~~~
+
+</ZoomableDiagram>
+
+* **`✖ Unsupported` (Gray):** The camera does not advertise the service endpoint or event topic in `GetCapabilities` / `GetEventProperties`.
+* **`○ Pending Trigger` (Amber):** The camera *claims* support in its ONVIF XML (and may have sent an `Initialized=false` snapshot on connect), **but no physical event trigger has been observed yet.** Do not sign off on motion compatibility while a row remains in this state.
+* **`⚠ Failed` (Red):** A critical conformance blocker was detected—most commonly severe camera clock drift (`> 5 minutes` from UTC) or an empty `<tt:Data>` payload—which generally causes Avigilon Unity Video to reject authentication or discard timeline events.
+* **`✔ Verified` (Green):** The validator empirically captured a live `PropertyOperation="Changed"` active transition (`true`, `1`, or `active`) with a valid payload and synchronized clock.
+
+## Workflow A: Auditing Motion & Analytics for Avigilon Unity
+
+1. Connect to the camera and open **Tab 3: Live Event Telemetry**.
+2. Observe the initial burst of `Initialized` rows. This baseline snapshot tells you what state variables the camera exposes (for example, `State=false` on `tns1:VideoSource/MotionAlarm` or `IsMotion=false` on `tns1:RuleEngine/CellMotionDetector/Motion`).
+3. Create motion in the camera's field of view:
+   * **Unity Native Topics:** Standard topics like `tns1:VideoSource/MotionAlarm` and `tns1:RuleEngine/CellMotionDetector/Motion` display **`Unity Native`** in the `Unity Status` column.
+   * **Custom / Vendor Topics:** Vendor-prefixed topics display **`Warning`** or **`Conformant`**, indicating you may need to open **Site Setup -> ONVIF Event Subscription** in Avigilon Unity Client, enable **Filter by Data** (`true` / `false`), and map the event to **Motion Event** or a **Rule Trigger**.
+4. Click any row in the grid and click **Copy XML** in the bottom **SOAP / XML Payload Inspector** to attach exact payload evidence to engineering or vendor support tickets.
+
+## Workflow B: Auditing RTSP Media Profiles (`Video Streams` Tab)
+
+1. Switch to **Tab 2: Video Streams** after connecting.
+2. Inspect the codec (`H264` vs `H265`), resolution, FPS, GOP / Keyframe interval, and bitrate cap across Primary, Secondary, and Tertiary profiles.
+3. If a third-party camera exhibits connection loops or missing `RuleEngineConfiguration` errors in Avigilon Unity, verify via this tab that streams are set to **H.264** rather than **H.265**, and click **Copy URL** to test the raw `rtsp://` stream directly in VLC or FFmpeg.

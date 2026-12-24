@@ -1,0 +1,32 @@
+---
+id: protocol-and-security
+title: ONVIF Protocol & Security Internals
+sidebar_position: 2
+---
+
+# ONVIF Protocol & Security Internals
+
+## 1. OASIS WS-Security `UsernameToken` with Clock-Skew Compensation
+
+ONVIF mandates SOAP 1.2 with WS-Security `PasswordDigest` computed per the OASIS specification:
+
+~~~text
+PasswordDigest = Base64( SHA-1( Nonce_16_Bytes + UTF8(Created_UTC_ISO8601) + UTF8(Password) ) )
+~~~
+
+In `OnvifEventValidator.Core/Security/PasswordDigestCalculator.cs`:
+1. `RandomNumberGenerator.Fill(nonceBytes)` generates 16 bytes of cryptographic entropy per SOAP request.
+2. `DateTime.UtcNow + clockOffset` shifts the `<wsu:Created>` header to match the camera's internal clock (queried beforehand via unauthenticated `GetSystemDateAndTime`), allowing inspection and remediation even on factory-reset cameras before their clock is fixed.
+3. Password bytes are marshaled out of `SecureString` via `Marshal.SecureStringToBSTR`, converted to UTF-8, hashed, and zeroed in `finally` blocks using `Marshal.ZeroFreeBSTR` and `Array.Clear`.
+
+## 2. XXE & XML Injection Hardening
+
+Because camera validation involves parsing untrusted XML payloads over the network and constructing custom SOAP envelopes:
+* **Inbound XML (`SecureXmlReaderFactory.cs`):** Every `XDocument.Load` and WCF body reader passes through `XmlReaderSettings` configured with `DtdProcessing = DtdProcessing.Prohibit`, `XmlResolver = null`, and `MaxCharactersFromEntities = 1024`. Any DTD or external entity payload throws `XmlException` and is safely quarantined.
+* **Outbound XML (`OnvifSoapClientHelper.cs`):** All user-supplied or camera-supplied tokens (`Username`, `ProfileToken`, `To` URI, `Action`) pass through `SecurityElement.Escape()` prior to envelope assembly, while HTTP sockets are pooled through a shared `SocketsHttpHandler`.
+
+## 3. WCF PullPoint Concurrency & Non-Deadlocking Shutdown
+
+* **Lease Auto-Renewal (`OnvifEventService.cs`):** Cameras terminate idle PullPoint subscriptions (often after 5–10 minutes). `OnvifEventService` requests `PT600S` (`10 min`) and runs a `PeriodicTimer(TimeSpan.FromMinutes(3))` executing `wsnt:Renew`. Access to the WCF `IPullPointSubscription` channel is serialized with a `SemaphoreSlim` so `RenewAsync` and `PullMessagesAsync` do not collide on keep-alive sockets.
+* **Loopback `XAddr` Sanitization:** Firmware that returns `http://127.0.0.1/...` or `http://localhost/...` inside `SubscriptionReference/Address` is automatically rewritten to the target camera's routed IP and port.
+* **UI Shutdown Safety (`App.xaml.cs`):** Teardown runs on `Task.Run(...)` with a bounded `1500 ms` wait followed by `Environment.Exit(0)`, preventing synchronous WCF channel close calls from deadlocking the WPF Dispatcher thread when closing the main window.

@@ -1,0 +1,31 @@
+---
+id: quick-start
+title: Installation & Field Quick Start
+sidebar_position: 1
+---
+
+# Installation & Field Quick Start
+
+ONVIF Event Validator is packaged as a standalone, self-contained Windows executable (`OnvifEventValidator.exe`). No installer wizard, `.NET` runtime installation, or administrator elevation is typically required.
+
+## 1. Prerequisites
+
+* **Operating System:** Windows 10, Windows 11, or Windows Server 2019/2022/2025 (64-bit `x64`).
+* **Network Access:** Layer 2 or Layer 3 IP connectivity from your workstation/server to the camera's HTTP ONVIF port (typically TCP `80` or custom HTTP control port) and UDP `3702` for local subnet discovery.
+* **Camera Credentials:** Dedicated **ONVIF Administrator** username and password. *(Many manufacturers such as Axis, Hikvision, Dahua, and Hanwha manage ONVIF user accounts separately from web browser admin accounts).*
+
+## 2. Download & Launch
+
+1. Open the repository's **GitHub Releases** page (click **Download Portable .EXE** in the top navigation bar).
+2. Download `OnvifEventValidator.exe` to your desktop, diagnostic folder, or field USB drive.
+3. Double-click `OnvifEventValidator.exe`. *(If Windows SmartScreen displays an unrecognized app prompt on an unsigned portable build, click **More info** and then **Run anyway**).*
+
+## 3. Five-Step Camera Validation
+
+1. **Select Network Adapter:** In the left **Device Discovery** sidebar, choose the specific Ethernet or Wi-Fi adapter connected to the camera network (or leave **All Network Adapters** selected) and click **Scan Local Subnet**.
+2. **Pick or Enter Camera Address:** Click a discovered camera in the list to populate `Device Address` automatically (e.g., `http://192.168.1.154`), or type `http://<CAMERA_IP>:<PORT>` manually for cameras across routed VLANs.
+3. **Authenticate & Subscribe:** Enter the ONVIF `Username` and `Password`, then click **Connect & Subscribe**.
+4. **Check Camera Clock Health:** Inspect the **Camera Clock** readout box in the left sidebar:
+   * If it reports **`Synced`**, proceed to trigger events.
+   * If it reports **`SKEW`** in red (for example, a factory-reset `2000-01-05` clock), click **Sync Camera Clock to PC (ONVIF)** to push your PC's current UTC time directly over ONVIF.
+5. **Physically Trigger Events:** Walk in front of the camera lens (or trigger a digital input/analytic rule). Confirm that **Video Motion Detection** in the **Profile Conformance** tab transitions from **`○ Pending Trigger`** to **`✔ Verified`**.

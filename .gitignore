@@ -1,0 +1,42 @@
+# .NET / Visual Studio Build & Cache Artifacts
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+coverage*.json
+coverage*.xml
+
+# Release & Portable Binary Staging (kept on disk for GitHub Releases, excluded from Git)
+dist/
+publish/
+runtime/
+*.exe
+*.pdb
+*.zip
+*.nupkg
+
+# Docusaurus / Node.js Portal Artifacts
+node_modules/
+website/node_modules/
+website/.docusaurus/
+website/build/
+website/.cache-loader/
+npm-debug.log*
+yarn-error.log*
+
+# Python / Virtual Environments / Temp Audit Files
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.db
+*.sqlite*
+workspace_audit.txt
+project_dump.txt

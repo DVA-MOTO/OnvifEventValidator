@@ -1,0 +1,28 @@
+---
+id: troubleshooting
+title: Field Troubleshooting & Known Quirks
+sidebar_position: 3
+---
+
+# Field Troubleshooting & Known Camera Quirks
+
+## 1. Camera Stays at `○ Pending Trigger` When Walking Past It
+
+* **Probable Cause A — Motion Detection Disabled on Camera:** Most cameras ship with ONVIF motion topics enabled in their XML schema while actual motion detection zones are disarmed in firmware. Log into the camera's web UI, enable Motion Detection, draw an active detection region, and save.
+* **Probable Cause B — Non-Conformant Legacy Firmware:** Certain older OEM cameras (for example, legacy ActiveX-era models) advertise `MotionAlarm` and send an `Initialized=false` packet on connect, yet never emit `PropertyOperation="Changed"` packets over ONVIF PullPoint. Because Avigilon Unity relies on PullPoint `Changed` transitions, these cameras typically require server-side VMS analytics or a firmware upgrade.
+
+## 2. `CRITICAL CLOCK DRIFT` / Camera Clock Shows Year `2000` or `1970`
+
+* **Why It Matters:** OASIS WS-Security tokens and VMS recording timelines require synchronized UTC clocks. Avigilon Unity generally rejects ONVIF events or authentication tokens when camera drift exceeds a few minutes.
+* **Fix Without Camera WebUI:** Click **Sync Camera Clock to PC (ONVIF)** in the left sidebar. The validator sends `SetSystemDateAndTime` using your PC's current UTC clock and local POSIX timezone, waits `500 ms`, and reads back `GetSystemDateAndTime` to confirm the camera hardware accepted the update.
+* **If Clock Reverts After Reboot:** The camera's internal RTC/CMOS battery is likely depleted, or an unreachable NTP server IP is configured in camera firmware. Configure a reachable local NTP server (such as the Avigilon Unity Server) and restart the Unity Server service after correcting time skew.
+
+## 3. Authentication Fails (`SOAP Fault: NotAuthorized` or `401`)
+
+* **Separate ONVIF User Table:** Creating a user in the camera's standard web login page is often insufficient on Hikvision (`5.5.0+`), Axis, and Hanwha firmware. Open the camera's **Network -> Advanced -> Integration Protocol / ONVIF** menu, enable ONVIF, and create an explicit **ONVIF Administrator** account.
+* **Special Characters in Legacy Firmware:** While ONVIF Event Validator properly XML-escapes usernames and hashes passwords in unmanaged `SecureString` memory, older camera SOAP parsers occasionally mishandle passwords containing `&`, `<`, or `"` internally. Test with an alphanumeric password if a legacy camera rejects valid credentials.
+
+## 4. Discovery Scan Finds `0` Devices Across VLANs
+
+* WS-Discovery (`UDP 3702`) operates within your local broadcast domain/subnet. Even with the validator's `.1-.254` unicast sweep bypassing local switch IGMP snooping, routers block subnet sweeps across separate VLANs by default.
+* **Solution:** Type `http://<CAMERA_IP>:<HTTP_PORT>` directly into the **Device Address** box and click **Connect & Subscribe**.

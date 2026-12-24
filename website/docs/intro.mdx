@@ -1,0 +1,72 @@
+---
+id: intro
+slug: /
+title: ONVIF Event Validator — Overview & Architecture
+sidebar_position: 1
+---
+
+import InteractiveArchitectureExplorer from '@site/src/components/InteractiveArchitectureExplorer';
+import ZoomableDiagram from '@site/src/components/ZoomableDiagram';
+
+# ONVIF Event Validator
+
+**ONVIF Event Validator** is a portable, single-file Windows desktop utility built with **C# / .NET 8 and WPF** to help field technicians, security integrators, and VMS engineers empirically verify whether an IP camera emits ONVIF-conformant events that **Avigilon Unity Video** can ingest.
+
+Unlike generic camera utilities that report a green checkmark purely because a camera advertises a topic in its static `GetEventProperties` XML, ONVIF Event Validator enforces a **Zero-Trust Empirical Verification** policy: capabilities such as Motion (`MotionAlarm` / `CellMotionDetector`), Analytics, Tamper, and Digital I/O remain in **`Pending Trigger`** status until a live `PropertyOperation="Changed"` active payload arrives over an authenticated PullPoint subscription with a synchronized clock.
+
+## Interactive Subsystem Explorer
+
+<InteractiveArchitectureExplorer />
+
+## End-to-End PullPoint & Conformance Signal Flow
+
+<ZoomableDiagram title="ONVIF PullPoint & Avigilon Unity Conformance Pipeline">
+
+~~~mermaid
+sequenceDiagram
+    autonumber
+    participant Op as "Operator (WPF UI)"
+    participant Disc as "OnvifDiscoveryService (UDP 3702)"
+    participant Evt as "OnvifEventService (WCF SOAP 1.2)"
+    participant Cam as "ONVIF IP Camera"
+    participant Aud as "XmlEventParser & Zero-Trust Matrix"
+
+    Op->>Disc: "Scan Local Subnet (Multicast + Broadcast + Unicast Sweep)"
+    Disc->>Cam: "WS-Discovery Probe (dn:NetworkVideoTransmitter)"
+    Cam-->>Disc: "ProbeMatch (XAddrs + Scopes)"
+    Disc-->>Op: "Sanitized Make/Model & BaseUrl"
+
+    Op->>Evt: "Connect & Subscribe (Username + SecureString Password)"
+    Evt->>Cam: "GetSystemDateAndTime (Compute Camera Clock Offset)"
+    Cam-->>Evt: "UTCDateTime"
+    Evt->>Cam: "GetCapabilities + GetEventProperties (WS-Security Digest)"
+    Cam-->>Evt: "Events XAddr + Advertised TopicSet"
+    Evt->>Cam: "CreatePullPointSubscription (InitialTerminationTime PT600S)"
+    Cam-->>Evt: "SubscriptionReference Address + ReferenceParameters"
+
+    par "Continuous Long-Polling Loop"
+        loop "Every PT5S Cycle"
+            Evt->>Cam: "PullMessages (Timeout PT5S, Limit 50)"
+            Cam-->>Evt: "wsnt:NotificationMessage Batch"
+            Evt->>Aud: "Parse & Audit (XXE-Hardened XmlReader)"
+            Aud-->>Op: "Promote Pending Trigger -> Verified ONLY on Changed=true + Synced Clock"
+        end
+    and "Automatic Lease Renewal"
+        loop "Every 3 Minutes"
+            Evt->>Cam: "wsnt:Renew (PT600S)"
+            Cam-->>Evt: "RenewResponse"
+        end
+    end
+~~~
+
+</ZoomableDiagram>
+
+## Key Capabilities at a Glance
+
+| Capability | Field Technician Benefit | Engineering & Security Mechanism |
+|---|---|---|
+| **Zero-Install Single-File `.EXE`** | Run directly from a USB drive or server desktop without admin rights or `.NET` runtime installs. | Self-contained `win-x64` single-file publish bundle with native library self-extraction. |
+| **Zero-Trust Conformance Matrix** | Prevents false positives on legacy cameras that advertise motion in XML but fail to emit live triggers. | Stateful 4-tier `ConformanceVerificationStatus` (`Unsupported`, `Pending Trigger`, `Failed`, `Verified`). |
+| **WebUI-Free ONVIF Clock Sync** | Syncs legacy cameras whose ActiveX/IE web interfaces no longer load in modern browsers. | Sends authenticated `tds:SetSystemDateAndTime` with POSIX timezone calculation and immediate `GetSystemDateAndTime` read-back verification. |
+| **Enterprise Switch Discovery** | Finds cameras across managed switches where IGMP snooping drops multicast packets. | Triple-vector UDP 3702 discovery (Multicast `239.255.255.250`, Subnet Broadcast, and `.1-.254` Unicast Sweep). |
+| **Raw SOAP / XML Inspector** | Exposes malformed vendor namespaces, token mismatches, and `PropertyOperation` states immediately. | Hardened `XmlReader` (`DtdProcessing.Prohibit`) preserving formatted XML per selected telemetry row. |

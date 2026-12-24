@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<AssemblyName>OnvifEventValidator.Core</AssemblyName>
+		<RootNamespace>OnvifEventValidator.Core</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="System.ServiceModel.Http" Version="8.1.0" />
+		<PackageReference Include="System.ServiceModel.Primitives" Version="8.1.0" />
+	</ItemGroup>
+
+</Project>
