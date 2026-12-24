@@ -39,5 +39,5 @@
 | TSK-05.2 | Scaffold Docusaurus v3.7 Interactive Documentation Portal (`website/`) | COMPLETED |
 | TSK-05.3 | Author Modular End-User & Developer MDX Guides & Verify Static Build | COMPLETED |
 | TSK-05.4 | Public GitHub Push, Zero-Server GitHub Pages CI/CD & `v1.0.0` Release | COMPLETED |
-| TSK-05.5 | Deep Repository Hygiene & Dead-Code Audit | NOT STARTED |
+| TSK-05.5 | Deep Repository Hygiene & Dead-Code Audit | COMPLETED |
 | TSK-05.6 | Clean-Room Clone, Compile & Release Smoke Test + Dual-Audience Announcement | NOT STARTED |

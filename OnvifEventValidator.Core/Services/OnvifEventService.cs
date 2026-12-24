@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.ServiceModel;
@@ -21,7 +21,6 @@ namespace OnvifEventValidator.Core.Services
         private const string PullMessagesAction = "http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest";
         private const string RenewAction = "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest";
         private const string UnsubscribeAction = "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeRequest";
-        private const string GetSystemDateAndTimeAction = "http://www.onvif.org/ver10/device/wsdl/GetSystemDateAndTime";
         private const string GetCapabilitiesAction = "http://www.onvif.org/ver10/device/wsdl/GetCapabilities";
         private const string GetEventPropertiesAction = "http://www.onvif.org/ver10/events/wsdl/GetEventProperties";
 
@@ -214,46 +213,6 @@ namespace OnvifEventValidator.Core.Services
 
                 ExtractTopicPaths(child, nextPath, results);
             }
-        }
-
-        private async Task<TimeSpan> GetCameraClockOffsetAsync(Uri baseUri, CancellationToken token)
-        {
-            Uri deviceServiceUri = new Uri(new Uri(baseUri.GetLeftPart(UriPartial.Authority)), "/onvif/device_service");
-            string soap = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
-                          "<soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" " +
-                          "xmlns:wsa=\"http://www.w3.org/2005/08/addressing\" " +
-                          "xmlns:tds=\"http://www.onvif.org/ver10/device/wsdl\">" +
-                          "<soap:Header>" +
-                          $"<wsa:Action>{GetSystemDateAndTimeAction}</wsa:Action>" +
-                          $"<wsa:To>{OnvifSoapClientHelper.EscapeXml(deviceServiceUri.ToString())}</wsa:To>" +
-                          "</soap:Header>" +
-                          "<soap:Body><tds:GetSystemDateAndTime /></soap:Body>" +
-                          "</soap:Envelope>";
-
-            try
-            {
-                XDocument? doc = await OnvifSoapClientHelper.PostSoapAsync(deviceServiceUri, GetSystemDateAndTimeAction, soap, TimeSpan.FromSeconds(5), token);
-                XElement? utcElem = doc?.Descendants().FirstOrDefault(e => e.Name.LocalName.Equals("UTCDateTime", StringComparison.OrdinalIgnoreCase));
-                if (utcElem != null)
-                {
-                    XElement? date = utcElem.Elements().FirstOrDefault(e => e.Name.LocalName.Equals("Date", StringComparison.OrdinalIgnoreCase));
-                    XElement? time = utcElem.Elements().FirstOrDefault(e => e.Name.LocalName.Equals("Time", StringComparison.OrdinalIgnoreCase));
-                    if (date != null && time != null)
-                    {
-                        int year = int.Parse(date.Elements().First(e => e.Name.LocalName.Equals("Year", StringComparison.OrdinalIgnoreCase)).Value);
-                        int month = int.Parse(date.Elements().First(e => e.Name.LocalName.Equals("Month", StringComparison.OrdinalIgnoreCase)).Value);
-                        int day = int.Parse(date.Elements().First(e => e.Name.LocalName.Equals("Day", StringComparison.OrdinalIgnoreCase)).Value);
-                        int hour = int.Parse(time.Elements().First(e => e.Name.LocalName.Equals("Hour", StringComparison.OrdinalIgnoreCase)).Value);
-                        int minute = int.Parse(time.Elements().First(e => e.Name.LocalName.Equals("Minute", StringComparison.OrdinalIgnoreCase)).Value);
-                        int second = int.Parse(time.Elements().First(e => e.Name.LocalName.Equals("Second", StringComparison.OrdinalIgnoreCase)).Value);
-
-                        return new DateTime(year, month, day, hour, minute, second, DateTimeKind.Utc) - DateTime.UtcNow;
-                    }
-                }
-            }
-            catch { }
-
-            return TimeSpan.Zero;
         }
 
         private async Task<Uri> ResolveEventsEndpointAsync(Uri baseUri, IAppCredentials credentials, CancellationToken token)
